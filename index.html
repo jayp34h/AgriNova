@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriNova - Agricultural AI Agent</title>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-green: #4CAF50;
+            --dark-green: #2E7D32;
+            --light-green: #81C784;
+            --accent-green: #8BC34A;
+            --wheat-gold: #FFB74D;
+            --soil-brown: #795548;
+            --sky-blue: #64B5F6;
+            --cloud-white: #F5F5F5;
+            --text-dark: #263238;
+            --text-light: #546E7A;
+            --border-color: #E0E0E0;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9f5e9 100%);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Styles */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: linear-gradient(90deg, var(--dark-green) 0%, var(--primary-green) 100%);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><path d="M20,50 Q30,30 50,40 T80,50" stroke="rgba(255,255,255,0.1)" fill="none" stroke-width="2"/></svg>');
+            background-size: 100px 100px;
+            opacity: 0.2;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+        }
+
+        .logo-text {
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .language-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        .language-selector:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .globe-icon {
+            width: 16px;
+            height: 16px;
+            fill: white;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #8BC34A;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(139, 195, 74, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 5px rgba(139, 195, 74, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(139, 195, 74, 0);
+            }
+        }
+
+        .feedback-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .feedback-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .global-voice-btn {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .global-voice-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .global-voice-btn.active {
+            background: var(--wheat-gold);
+            animation: voicePulse 1.5s infinite;
+        }
+
+        @keyframes voicePulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 183, 77, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 8px rgba(255, 183, 77, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 183, 77, 0);
+            }
+        }
+
+        /* User Menu Styles */
+        .user-menu {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--wheat-gold), var(--accent-green));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .user-avatar:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .user-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: var(--shadow-hover);
+            min-width: 200px;
+            z-index: 1000;
+            display: none;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .user-dropdown.show {
+            display: block;
+            animation: dropdownFade 0.3s ease;
+        }
+
+        @keyframes dropdownFade {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .dropdown-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .dropdown-item.logout {
+            color: #f44336;
+        }
+
+        .dropdown-item.logout:hover {
+            background-color: #ffebee;
+        }
+
+        .user-info {
+            font-size: 14px;
+            color: var(--text-dark);
+        }
+
+        .login-btn {
+            padding: 8px 16px;
+            background: var(--wheat-gold);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .login-btn:hover {
+            background: #FFA726;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .agent-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--dark-green);
+            margin-bottom: 50px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .wheat-icon {
+            width: 40px;
+            height: 40px;
+            fill: var(--primary-green);
+        }
+
+        /* Compact Feature Cards Section */
+        .features-section {
+            width: 100%;
+            margin-bottom: 40px;
+        }
+
+        .features-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .feature-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid transparent;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-green), var(--accent-green));
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+            transform-origin: left;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .feature-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .feature-card.active {
+            border-color: var(--primary-green);
+            background: linear-gradient(to bottom, rgba(76, 175, 80, 0.08), white);
+        }
+
+        .feature-card.active::before {
+            transform: scaleX(1);
+        }
+
+        .feature-icon-wrapper {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 12px;
+            background: linear-gradient(135deg, #f8f9fa, #e9f5e9);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover .feature-icon-wrapper {
+            transform: scale(1.1) rotate(5deg);
+            background: linear-gradient(135deg, var(--primary-green), var(--accent-green));
+        }
+
+        .feature-card:hover .feature-icon {
+            color: white;
+        }
+
+        .feature-icon {
+            font-size: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .weather-icon {
+            color: var(--sky-blue);
+        }
+
+        .market-icon {
+            color: var(--wheat-gold);
+        }
+
+        .crop-icon {
+            color: var(--primary-green);
+        }
+
+        .pest-icon {
+            color: var(--soil-brown);
+        }
+
+        .feature-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .feature-description {
+            font-size: 12px;
+            color: var(--text-light);
+            line-height: 1.4;
+            text-align: center;
+            margin-bottom: 12px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .feature-stats {
+            display: flex;
+            justify-content: space-around;
+            padding-top: 10px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--primary-green);
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .feature-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--accent-green);
+            color: white;
+            font-size: 9px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        /* Chat Section */
+        .chat-container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 450px;
+        }
+
+        .chat-header {
+            background: linear-gradient(90deg, var(--primary-green), var(--accent-green));
+            color: white;
+            padding: 20px 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-header h3 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .chat-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 14px;
+            margin-left: auto;
+        }
+
+        .chat-history {
+            flex: 1;
+            overflow-y: auto;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .chat-message {
+            max-width: 80%;
+            padding: 14px 18px;
+            border-radius: 20px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            animation: messageSlide 0.3s ease;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user-message {
+            background: linear-gradient(135deg, var(--primary-green), var(--light-green));
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot-message {
+            background: #f1f3f4;
+            color: var(--text-dark);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-timestamp {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .bot-message .message-timestamp {
+            color: var(--text-light);
+            text-align: left;
+        }
+
+        .chat-empty-state {
+            text-align: center;
+            color: var(--text-light);
+            font-style: italic;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            color: var(--border-color);
+        }
+
+        /* Input Section */
+        .input-section {
+            padding: 20px 25px;
+            background: #f8f9fa;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .input-container {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .text-input {
+            flex: 1;
+            padding: 14px 18px;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            font-size: 15px;
+            outline: none;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .text-input:focus {
+            border-color: var(--primary-green);
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+        }
+
+        .text-input::placeholder {
+            color: var(--text-light);
+        }
+
+        .send-btn {
+            width: 50px;
+            height: 50px;
+            background: var(--primary-green);
+            border: none;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover {
+            background: var(--dark-green);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        .send-icon {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+
+        .voice-input-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            height: 60px;
+        }
+
+        .voice-btn {
+            width: 60px;
+            height: 60px;
+            background: var(--primary-green);
+            border: none;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            z-index: 2;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        .voice-btn:hover {
+            background: var(--dark-green);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .voice-btn.active {
+            background: var(--wheat-gold);
+            animation: voicePulse 1.5s infinite;
+        }
+
+        .voice-btn::before,
+        .voice-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 80px;
+            height: 1px;
+            background: repeating-linear-gradient(
+                to right,
+                var(--border-color) 0,
+                var(--border-color) 4px,
+                transparent 4px,
+                transparent 8px
+            );
+            opacity: 0.6;
+        }
+
+        .voice-btn::before {
+            right: 100%;
+            margin-right: 15px;
+        }
+
+        .voice-btn::after {
+            left: 100%;
+            margin-left: 15px;
+        }
+
+        .voice-microphone-icon {
+            width: 28px;
+            height: 28px;
+            fill: white;
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(76, 175, 80, 0.2);
+            border-radius: 50%;
+            border-top-color: var(--primary-green);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Footer */
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: var(--dark-green);
+            color: white;
+            margin-top: auto;
+        }
+
+        .home-link {
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .home-link:hover {
+            color: var(--light-green);
+        }
+
+        .copyright {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header {
+                padding: 12px 20px;
+            }
+            
+            .header-controls {
+                gap: 15px;
+            }
+            
+            .language-selector span,
+            .feedback-btn span {
+                display: none;
+            }
+            
+            .logo-text {
+                font-size: 20px;
+            }
+            
+            .main-content {
+                padding: 30px 15px;
+            }
+            
+            .features-container {
+                grid-template-columns: repeat(2, 1fr);
+                max-width: 400px;
+                gap: 15px;
+            }
+            
+            .feature-card {
+                padding: 18px 14px;
+            }
+            
+            .feature-icon-wrapper {
+                width: 45px;
+                height: 45px;
+            }
+            
+            .feature-icon {
+                font-size: 22px;
+            }
+            
+            .feature-title {
+                font-size: 15px;
+            }
+            
+            .feature-description {
+                font-size: 11px;
+            }
+            
+            .agent-title {
+                font-size: 28px;
+            }
+            
+            .chat-container {
+                height: 400px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .features-container {
+                grid-template-columns: 1fr;
+                max-width: 250px;
+            }
+            
+            .feature-card {
+                padding: 20px 16px;
+            }
+            
+            .agent-title {
+                font-size: 24px;
+            }
+            
+            .chat-container {
+                height: 350px;
+            }
+            
+            .header-controls {
+                gap: 10px;
+            }
+            
+            .logo-text {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Section -->
+    <header class="header">
+        <div class="logo-section">
+            <!-- AgriNova Logo Icon -->
+            <svg class="logo-icon" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+                <!-- Wheat stalk -->
+                <path d="M20 5C17 8 16 11 16 14C16 17 17 20 20 23C23 20 24 17 24 14C24 11 23 8 20 5Z" fill="#FFB74D"/>
+                <path d="M20 14C18 14 17 15 17 17C17 19 18 20 20 20C22 20 23 19 23 17C23 15 22 14 20 14Z" fill="#4CAF50"/>
+                <path d="M20 20C18 20 17 21 17 23C17 25 18 26 20 26C22 26 23 25 23 23C23 21 22 20 20 20Z" fill="#4CAF50"/>
+                <path d="M20 26C18 26 17 27 17 29C17 31 18 32 20 32C22 32 23 31 23 29C23 27 22 26 20 26Z" fill="#4CAF50"/>
+                <!-- Circuit/gear element -->
+                <circle cx="30" cy="12" r="4" fill="#64B5F6"/>
+                <path d="M30 8L30 9L31 9L31 8L32 8L32 7L31 7L31 6L30 6L30 7L29 7L29 8L30 8Z" fill="#64B5F6"/>
+                <path d="M33 12L34 12L34 13L33 13L33 14L32 14L32 13L31 13L31 12L32 12L32 11L33 11L33 12Z" fill="#64B5F6"/>
+            </svg>
+            <span class="logo-text">AgriNova</span>
+        </div>
+        
+        <div class="header-controls" id="headerControls">
+            <div class="language-selector">
+                <i class="fas fa-globe globe-icon"></i>
+                <span>EN</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span>Connected</span>
+            </div>
+            
+            <button class="feedback-btn">
+                <i class="fas fa-comment"></i>
+                <span>Feedback</span>
+            </button>
+            
+            <button class="global-voice-btn" id="globalVoiceBtn">
+                <i class="fas fa-microphone"></i>
+            </button>
+            
+            <!-- User Menu (will be populated by JavaScript) -->
+            <div class="user-menu" id="userMenu">
+                <div class="user-avatar" id="userAvatar" style="display: none;">
+                    <span id="userInitials">U</span>
+                </div>
+                <div class="user-dropdown" id="userDropdown">
+                    <div class="dropdown-item">
+                        <div class="user-info" id="userInfo">Loading...</div>
+                    </div>
+                    <div class="dropdown-item logout" id="logoutBtn">Sign Out</div>
+                </div>
+            </div>
+            
+            <!-- Login Button (shown when not authenticated) -->
+            <a href="auth.html" class="login-btn" id="loginBtn" style="display: none;">Sign In</a>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <h1 class="agent-title">
+            <i class="fas fa-seedling wheat-icon"></i>
+            AgriNova Agent
+        </h1>
+
+        <!-- Compact Feature Cards Section -->
+        <section class="features-section">
+            <div class="features-container">
+                <!-- Weather Forecast Card (Active) -->
+                <div class="feature-card active" data-feature="weather">
+                    <span class="feature-badge">Popular</span>
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-cloud-sun feature-icon weather-icon"></i>
+                    </div>
+                    <h3 class="feature-title">Weather Forecast</h3>
+                    <p class="feature-description">Accurate weather predictions and seasonal patterns for optimal farming decisions.</p>
+                    <div class="feature-stats">
+                        <div class="stat-item">
+                            <span class="stat-value">98%</span>
+                            <span class="stat-label">Accuracy</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">24/7</span>
+                            <span class="stat-label">Updates</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market Prices Card -->
+                <div class="feature-card" data-feature="market">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-chart-line feature-icon market-icon"></i>
+                    </div>
+                    <h3 class="feature-title">Market Prices</h3>
+                    <p class="feature-description">Real-time crop prices and market trends to maximize your profits.</p>
+                    <div class="feature-stats">
+                        <div class="stat-item">
+                            <span class="stat-value">500+</span>
+                            <span class="stat-label">Markets</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">Live</span>
+                            <span class="stat-label">Data</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Crop Advice Card -->
+                <div class="feature-card" data-feature="crop">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-seedling feature-icon crop-icon"></i>
+                    </div>
+                    <h3 class="feature-title">Crop Advice</h3>
+                    <p class="feature-description">Expert guidance on planting, fertilization, and harvest optimization.</p>
+                    <div class="feature-stats">
+                        <div class="stat-item">
+                            <span class="stat-value">50+</span>
+                            <span class="stat-label">Crops</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">AI</span>
+                            <span class="stat-label">Powered</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pest Control Card -->
+                <div class="feature-card" data-feature="pest">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-bug feature-icon pest-icon"></i>
+                    </div>
+                    <h3 class="feature-title">Pest Control</h3>
+                    <p class="feature-description">Pest identification, treatment options, and prevention strategies.</p>
+                    <div class="feature-stats">
+                        <div class="stat-item">
+                            <span class="stat-value">1000+</span>
+                            <span class="stat-label">Pests</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">Organic</span>
+                            <span class="stat-label">Options</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Chat Container -->
+        <div class="chat-container">
+            <div class="chat-header">
+                <i class="fas fa-robot"></i>
+                <h3>AgriNova Assistant</h3>
+                <div class="chat-status">
+                    <div class="status-dot"></div>
+                    <span>Online</span>
+                </div>
+            </div>
+            
+            <!-- Chat History -->
+            <div class="chat-history" id="chatHistory">
+                <div class="chat-empty-state">
+                    <i class="fas fa-comments empty-state-icon"></i>
+                    <div>Welcome to AgriNova! Select a feature and start asking your agricultural questions.</div>
+                </div>
+            </div>
+
+            <!-- Input Section -->
+            <div class="input-section">
+                <div class="input-container">
+                    <input type="text" class="text-input" placeholder="Ask about weather, market prices, or farming advice..." id="textInput">
+                    <button class="send-btn" id="sendBtn">
+                        <i class="fas fa-paper-plane send-icon"></i>
+                    </button>
+                </div>
+                
+                <div class="voice-input-container">
+                    <button class="voice-btn" id="voiceBtn">
+                        <i class="fas fa-microphone voice-microphone-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <a href="#" class="home-link">
+            <i class="fas fa-home"></i>
+            Home
+        </a>
+        <span class="copyright">© 2024 AgriNova</span>
+    </footer>
+
+    <script>
+        // Groq API Configuration
+        const GROQ_API_KEY = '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';
+        const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+        const MODEL_NAME = 'llama-3.3-70b-versatile';
+
+        // State management
+        let selectedFeature = 'weather';
+        let chatHistory = [];
+
+        // Get DOM elements
+        const textInput = document.getElementById('textInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const voiceBtn = document.getElementById('voiceBtn');
+        const globalVoiceBtn = document.getElementById('globalVoiceBtn');
+        const chatHistoryDiv = document.getElementById('chatHistory');
+
+        // Agricultural context system prompt
+        const systemPrompt = `You are AgriNova, an advanced agricultural AI assistant specialized in helping farmers with:
+
+1. Weather Forecast: Provide accurate weather predictions, seasonal patterns, and agricultural implications
+2. Market Prices: Current crop prices, market trends, and trading opportunities  
+3. Crop Advice: Planting schedules, fertilization, irrigation, and harvest optimization
+4. Pest Control: Pest identification, organic/chemical treatment options, and prevention strategies
+
+Always provide practical, actionable advice tailored to specific question. Use clear, concise language and include relevant agricultural data when possible.`;
+
+        // Enhanced card interaction functionality
+        document.querySelectorAll('.feature-card').forEach(card => {
+            card.addEventListener('click', function() {
+                // Remove active class from all cards
+                document.querySelectorAll('.feature-card').forEach(c => c.classList.remove('active'));
+                
+                // Add active class to clicked card
+                this.classList.add('active');
+                
+                // Get feature type
+                selectedFeature = this.getAttribute('data-feature');
+                console.log('Selected feature:', selectedFeature);
+                
+                // Update placeholder text based on selected feature
+                updatePlaceholderText(selectedFeature);
+                
+                // Enhanced visual feedback
+                this.style.transform = 'scale(0.98)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 200);
+                
+                // Scroll to chat section smoothly
+                document.querySelector('.chat-container').scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'center' 
+                });
+            });
+        });
+
+        // Update placeholder text based on selected feature
+        function updatePlaceholderText(feature) {
+            const placeholders = {
+                weather: "Ask about weather conditions, forecasts, or agricultural weather insights...",
+                market: "Inquire about crop prices, market trends, or trading opportunities...",
+                crop: "Get advice on planting, growing, harvesting, or crop management...",
+                pest: "Ask about pest identification, treatment options, or prevention strategies..."
+            };
+            textInput.placeholder = placeholders[feature] || "Ask about weather, market prices, or farming advice...";
+        }
+
+        // Send button functionality
+        sendBtn.addEventListener('click', sendMessage);
+
+        // Enter key functionality
+        textInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Main message sending function
+        async function sendMessage() {
+            const message = textInput.value.trim();
+            if (!message) return;
+
+            // Add user message to chat history
+            addChatMessage(message, 'user');
+            textInput.value = '';
+            
+            // Show loading state
+            showLoading();
+            
+            try {
+                // Create context-aware prompt
+                const contextualPrompt = `${systemPrompt}\n\nUser Query (${selectedFeature}): ${message}`;
+                
+                // Make API call to Groq
+                const response = await callGroqAPI(contextualPrompt);
+                
+                // Hide loading and show response
+                hideLoading();
+                addChatMessage(response, 'bot');
+                
+            } catch (error) {
+                console.error('Error calling Groq API:', error);
+                hideLoading();
+                showError('Sorry, I encountered an error. Please try again.');
+            }
+        }
+
+        // Call Groq API
+        async function callGroqAPI(prompt) {
+            const messages = [
+                {
+                    role: 'system',
+                    content: systemPrompt
+                },
+                {
+                    role: 'user', 
+                    content: prompt
+                }
+            ];
+
+            const requestBody = {
+                messages: messages,
+                model: MODEL_NAME,
+                max_tokens: 1000,
+                temperature: 0.7,
+                stream: false
+            };
+
+            const response = await fetch(GROQ_API_URL, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${GROQ_API_KEY}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(requestBody)
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(`API Error: ${response.status} - ${errorData.error?.message || 'Unknown error'}`);
+            }
+
+            const data = await response.json();
+            return data.choices[0]?.message?.content || 'No response received';
+        }
+
+        // Add chat message to history
+        function addChatMessage(message, sender) {
+            // Clear empty state if it exists
+            const emptyState = chatHistoryDiv.querySelector('.chat-empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chat-message ${sender}-message`;
+            
+            // Add timestamp
+            const timestamp = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            
+            messageDiv.innerHTML = `
+                <div>${message}</div>
+                <div class="message-timestamp">${timestamp}</div>
+            `;
+            
+            chatHistoryDiv.appendChild(messageDiv);
+            chatHistoryDiv.scrollTop = chatHistoryDiv.scrollHeight;
+        }
+
+        // Show loading state in chat
+        function showLoading() {
+            // Add loading message to chat
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'chat-message bot-message';
+            loadingDiv.id = 'loading-message';
+            loadingDiv.innerHTML = `
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    AgriNova is thinking...
+                </div>
+            `;
+            chatHistoryDiv.appendChild(loadingDiv);
+            chatHistoryDiv.scrollTop = chatHistoryDiv.scrollHeight;
+        }
+
+        // Hide loading state
+        function hideLoading() {
+            const loadingMsg = document.getElementById('loading-message');
+            if (loadingMsg) {
+                loadingMsg.remove();
+            }
+        }
+
+        // Show error message
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'chat-message bot-message';
+            errorDiv.style.background = '#ffebee';
+            errorDiv.style.borderLeft = '4px solid #F44336';
+            errorDiv.style.color = '#F44336';
+            errorDiv.innerHTML = `
+                <div>${message}</div>
+                <div class="message-timestamp">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+            `;
+            chatHistoryDiv.appendChild(errorDiv);
+            chatHistoryDiv.scrollTop = chatHistoryDiv.scrollHeight;
+        }
+
+        // Voice button functionality with Speech Recognition
+        function setupVoiceRecognition(button) {
+            if (!navigator.mediaDevices || !window.SpeechRecognition) {
+                alert('Speech recognition not supported in this browser');
+                return;
+            }
+
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = 'en-US';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onstart = function() {
+                button.classList.add('active');
+                if (button.id === 'voiceBtn') {
+                    globalVoiceBtn.classList.add('active');
+                }
+            };
+
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                textInput.value = transcript;
+                sendMessage();
+            };
+
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event.error);
+                showError('Voice recognition failed. Please try again.');
+                button.classList.remove('active');
+                if (button.id === 'voiceBtn') {
+                    globalVoiceBtn.classList.remove('active');
+                }
+            };
+
+            recognition.onend = function() {
+                button.classList.remove('active');
+                if (button.id === 'voiceBtn') {
+                    globalVoiceBtn.classList.remove('active');
+                }
+            };
+
+            recognition.start();
+        }
+
+        // Voice button click handlers
+        voiceBtn.addEventListener('click', function() {
+            setupVoiceRecognition(this);
+        });
+
+        globalVoiceBtn.addEventListener('click', function() {
+            setupVoiceRecognition(this);
+        });
+
+        // Feedback button functionality
+        document.querySelector('.feedback-btn').addEventListener('click', function() {
+            console.log('Feedback clicked');
+            alert('Feedback feature coming soon! AgriNova values your input.');
+        });
+
+        // Language selector functionality
+        document.querySelector('.language-selector').addEventListener('click', function() {
+            console.log('Language selector clicked');
+            alert('Language selection feature coming soon!');
+        });
+
+        // =====================
+        // SUPABASE AUTHENTICATION
+        // =====================
+        
+        // Initialize Supabase client
+        const supabaseUrl = 'https://zcxmcpaeskcoonsluhra.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpjeG1jcGFlc2tjb29uc2x1aHJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjMyNzc1NTMsImV4cCI6MjA3ODg1MzU1M30.48enu2JnbM2g1chXfQ-zR-AceTyknfv06AHPRg-UhUs';
+        
+        const supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+        // DOM elements for authentication
+        const userAvatar = document.getElementById('userAvatar');
+        const userInitials = document.getElementById('userInitials');
+        const userInfo = document.getElementById('userInfo');
+        const userDropdown = document.getElementById('userDropdown');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const loginBtn = document.getElementById('loginBtn');
+
+        let currentUser = null;
+
+        // Initialize authentication state
+        async function initializeAuth() {
+            try {
+                const { data: { session }, error } = await supabase.auth.getSession();
+                
+                if (error) {
+                    console.error('Error getting session:', error);
+                    showLoginButton();
+                    return;
+                }
+
+                if (session && session.user) {
+                    currentUser = session.user;
+                    showUserMenu();
+                    updateUserInfo();
+                } else {
+                    showLoginButton();
+                }
+            } catch (error) {
+                console.error('Error initializing auth:', error);
+                showLoginButton();
+            }
+        }
+
+        // Show user menu (authenticated)
+        function showUserMenu() {
+            loginBtn.style.display = 'none';
+            userAvatar.style.display = 'flex';
+        }
+
+        // Show login button (not authenticated)
+        function showLoginButton() {
+            loginBtn.style.display = 'inline-block';
+            userAvatar.style.display = 'none';
+            userDropdown.classList.remove('show');
+        }
+
+        // Update user information display
+        function updateUserInfo() {
+            if (!currentUser) return;
+
+            const email = currentUser.email;
+            const userData = currentUser.user_metadata || {};
+            const fullName = userData.full_name || userData.first_name || email.split('@')[0];
+            const firstName = userData.first_name || fullName.split(' ')[0] || email.split('@')[0];
+            
+            // Set user info in dropdown
+            userInfo.innerHTML = `
+                <div style="font-weight: 600; color: #333;">${fullName}</div>
+                <div style="font-size: 12px; color: #666;">${email}</div>
+            `;
+            
+            // Set avatar initials
+            const initials = firstName.charAt(0).toUpperCase();
+            userInitials.textContent = initials;
+        }
+
+        // User avatar click handler
+        userAvatar.addEventListener('click', function(e) {
+            e.stopPropagation();
+            userDropdown.classList.toggle('show');
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!userDropdown.contains(e.target) && !userAvatar.contains(e.target)) {
+                userDropdown.classList.remove('show');
+            }
+        });
+
+        // Logout functionality
+        logoutBtn.addEventListener('click', async function() {
+            try {
+                const { error } = await supabase.auth.signOut();
+                
+                if (error) {
+                    console.error('Error signing out:', error);
+                    alert('Error signing out. Please try again.');
+                    return;
+                }
+
+                // Clear user state
+                currentUser = null;
+                userDropdown.classList.remove('show');
+                
+                // Show login button
+                showLoginButton();
+                
+                // Redirect to auth page
+                window.location.href = 'auth.html';
+                
+            } catch (error) {
+                console.error('Logout error:', error);
+                alert('Error signing out. Please try again.');
+            }
+        });
+
+        // Handle authentication state changes
+        supabase.auth.onAuthStateChange((event, session) => {
+            console.log('Auth state changed:', event, session);
+            
+            if (event === 'SIGNED_IN' && session) {
+                currentUser = session.user;
+                showUserMenu();
+                updateUserInfo();
+            } else if (event === 'SIGNED_OUT') {
+                currentUser = null;
+                showLoginButton();
+            }
+        });
+
+        // =====================
+        // END SUPABASE AUTHENTICATION
+        // =====================
+
+        // Dynamic input focus on page load
+        window.addEventListener('load', function() {
+            textInput.focus();
+            // Initialize authentication after page load
+            initializeAuth();
+        });
+    </script>
+</body>
+</html>
